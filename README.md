@@ -1,0 +1,58 @@
+# UpdateSafe
+
+**Will your users lose their data when they update your app?** Find out before you ship.
+
+UpdateSafe installs your current release on an emulator, creates data, installs the new
+build on top of it, and reports what disappeared.
+
+> Status: early (0.1). Unit tests use a fake device; it has not yet been verified
+> against a real emulator. Bug reports welcome.
+
+## Quick start
+
+Needs Python 3.9+, `adb`, a running emulator, and two APKs signed with the same key.
+
+```bash
+pip install .
+updatesafe --old v1.apk --new v2.apk --package com.example.app
+```
+
+With no seed option it pauses so you can use the app by hand. To automate, pass
+`--maestro flow.yaml` or `--seed-cmd "..."`.
+
+## What it checks
+
+| Data | Check |
+|---|---|
+| SharedPreferences (includes Flutter and Capacitor Preferences) | missing keys fail, changed values warn |
+| SQLite databases | missing tables or columns and fewer rows fail |
+| Other files (`files/`, `app_flutter/`) | missing or emptied files fail |
+| WebView storage (localStorage, IndexedDB) | missing files warn only, contents are not compared |
+| Launch after update | crash or exit fails |
+
+Exit codes: `0` passed, `1` data lost or crash, `2` could not run the test.
+
+Preference values are never printed, only key names.
+
+## Requirements and limits
+
+- Reading app data needs a **debuggable build**, or an emulator image that allows
+  `adb root` (Google APIs or AOSP images, not Google Play images).
+- Renaming a column or moving data during a migration is reported as a loss. Review it.
+- Encrypted databases are only checked for existence and emptiness.
+- Android only. The app is uninstalled first, so physical phones are refused by default.
+
+## CI
+
+See [examples/github-workflow.yml](examples/github-workflow.yml).
+
+## Roadmap
+
+- Verify on real Flutter and Capacitor sample apps
+- Compare localStorage and IndexedDB contents
+- Ignore rules for intentional migrations
+- Test upgrades from several old versions
+
+## License
+
+MIT

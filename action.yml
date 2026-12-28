@@ -1,0 +1,18 @@
+name: UpdateSafe
+description: Check that user data survives an Android app update (run inside an emulator step)
+inputs:
+  old-apk: { description: APK users have now, required: true }
+  new-apk: { description: APK you want to ship, required: true }
+  package: { description: Application id, required: true }
+  seed-cmd: { description: Command that creates data, required: true }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        OLD_APK: ${{ inputs.old-apk }}
+        NEW_APK: ${{ inputs.new-apk }}
+        PACKAGE: ${{ inputs.package }}
+        SEED_CMD: ${{ inputs.seed-cmd }}
+        PYTHONPATH: ${{ github.action_path }}
+      run: python3 -m updatesafe --old "$OLD_APK" --new "$NEW_APK" --package "$PACKAGE" --seed-cmd "$SEED_CMD"

@@ -1,0 +1,6 @@
+# Edit for your app. Docs: https://maestro.mobile.dev
+appId: com.example.app
+---
+- launchApp
+- tapOn: "Play"
+- tapOn: "Save"
