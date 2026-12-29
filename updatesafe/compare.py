@@ -21,6 +21,8 @@ def compare(before, after):
             # WebView storage is compacted and renamed routinely.
             add("WARN" if path.startswith("app_webview/") else "FAIL", path, "file is gone")
             continue
+        if "unreadable" in old or "unreadable" in new:
+            add("WARN", path, "could not be read, so its content was not checked")
         if old["kind"] in ("prefs", "sqlite") and new["kind"] != old["kind"]:
             add("FAIL", path, "no longer readable as " + old["kind"])
         elif old["kind"] == "prefs":
@@ -36,11 +38,18 @@ def compare(before, after):
                 if other is None:
                     add("FAIL", path, f"table '{name}' is gone")
                     continue
-                for column in table["columns"]:
-                    if column not in other["columns"]:
-                        add("FAIL", path, f"column '{name}.{column}' is gone")
+                gone = [c for c in table["columns"] if c not in other["columns"]]
+                for column in gone:
+                    add("FAIL", path, f"column '{name}.{column}' is gone")
                 if other["rows"] < table["rows"]:
                     add("FAIL", path, f"table '{name}' rows {table['rows']} -> {other['rows']}")
+                elif not gone:
+                    lost = sum((table["hashes"] - other["hashes"]).values())
+                    if lost:
+                        # One changed row is often a counter or "last opened" record.
+                        level = "FAIL" if lost == table["rows"] > 1 else "WARN"
+                        add(level, path, f"table '{name}': {lost} of {table['rows']} "
+                                         "rows changed or replaced")
         elif old["size"] and not new["size"]:
             add("FAIL", path, "file is now empty")
     return findings

@@ -25,7 +25,8 @@ With no seed option it pauses so you can use the app by hand. To automate, pass
 | Data | Check |
 |---|---|
 | SharedPreferences (includes Flutter and Capacitor Preferences) | missing keys fail, changed values warn |
-| SQLite databases | missing tables or columns and fewer rows fail |
+| Preferences DataStore | missing keys fail, changed values warn |
+| SQLite databases | missing tables or columns and fewer rows fail; changed rows warn, or fail if every row of a table with 2+ rows changed |
 | Other files (`files/`, `app_flutter/`) | missing or emptied files fail |
 | WebView storage (localStorage, IndexedDB) | missing files warn only, contents are not compared |
 | Launch after update | crash or exit fails |
@@ -39,6 +40,7 @@ Preference values are never printed, only key names.
 - Reading app data needs a **debuggable build**, or an emulator image that allows
   `adb root` (Google APIs or AOSP images, not Google Play images).
 - Renaming a column or moving data during a migration is reported as a loss. Review it.
+- Proto DataStore and other files are not compared by content.
 - Encrypted databases are only checked for existence and emptiness.
 - Android only. The app is uninstalled first, so physical phones are refused by default.
 

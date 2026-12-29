@@ -1,6 +1,7 @@
 import argparse
 import json
 import sys
+import traceback
 from dataclasses import asdict
 from pathlib import Path
 
@@ -37,6 +38,10 @@ def main(argv=None):
                                 args.seed_cmd, args.settle)
     except DeviceError as error:
         print(f"ERROR: {error}", file=sys.stderr)
+        return 2
+    except Exception:
+        # Exit 1 means data was lost, so an unexpected error must not use it.
+        traceback.print_exc()
         return 2
 
     failed = any(f.level == "FAIL" for f in findings)
