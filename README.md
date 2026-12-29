@@ -8,11 +8,25 @@ build on top of it, and reports what disappeared.
 > Status: early (0.1). Tested on an API 34 emulator with a small sample app (`e2e/`),
 > not yet with real Flutter or Capacitor apps. Bug reports welcome.
 
+## Example
+
+An update that loses data (from the sample app in `e2e/`):
+
+```text
+FAIL  databases/game.db: table 'saves': 3 of 3 rows changed or replaced
+FAIL  databases/geocache.db: file is gone
+FAIL  shared_prefs/app.xml: key 'level' is gone
+
+FAILED: 3 data files checked, 3 findings
+```
+
 ## Quick start
 
 Needs Python 3.9+, `adb`, a running emulator, and two APKs signed with the same key.
 
 ```bash
+git clone https://github.com/osamanoor17/updatesafe.git
+cd updatesafe
 pip install .
 updatesafe --old v1.apk --new v2.apk --package com.example.app
 ```
@@ -50,7 +64,7 @@ See [examples/github-workflow.yml](examples/github-workflow.yml).
 
 ## Roadmap
 
-- Verify on real Flutter and Capacitor sample apps
+- Test with real Flutter and Capacitor sample apps
 - Compare localStorage and IndexedDB contents
 - Ignore rules for intentional migrations
 - Test upgrades from several old versions
