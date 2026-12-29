@@ -3,3 +3,4 @@ __pycache__/
 build/
 *.apk
 report.json
+e2e/out/
