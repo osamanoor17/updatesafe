@@ -5,8 +5,8 @@
 UpdateSafe installs your current release on an emulator, creates data, installs the new
 build on top of it, and reports what disappeared.
 
-> Status: early (0.1). Unit tests use a fake device; it has not yet been verified
-> against a real emulator. Bug reports welcome.
+> Status: early (0.1). Tested on an API 34 emulator with a small sample app (`e2e/`),
+> not yet with real Flutter or Capacitor apps. Bug reports welcome.
 
 ## Quick start
 
