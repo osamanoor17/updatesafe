@@ -15,9 +15,15 @@ def seed(device, maestro=None, command=None, wait=input):
     elif command:
         cmd = command
     else:
-        wait("Use the app now to create data (login, play, save), then press Enter... ")
+        try:
+            wait("Use the app now to create data (login, play, save), then press Enter... ")
+        except EOFError:
+            raise DeviceError("no terminal to wait on: pass --maestro or --seed-cmd")
         return
-    result = subprocess.run(cmd, shell=isinstance(cmd, str))
+    try:
+        result = subprocess.run(cmd, shell=isinstance(cmd, str))
+    except OSError as error:
+        raise DeviceError(f"could not run the seed step: {error}")
     if result.returncode != 0:
         raise DeviceError("seed step failed, so there is nothing reliable to compare")
 
@@ -51,5 +57,5 @@ def run(device, old_apk, new_apk, maestro=None, command=None, settle=8, sleep=ti
         elif not device.is_running():
             findings.append(Finding("FAIL", "launch", "app is not running after update"))
         settle_and_stop()
-        after = snapshot(device.pull_data(Path(tmp, "after")))
+        after = snapshot(device.pull_data(Path(tmp, "after")), before)
         return findings + compare(before, after), len(before)

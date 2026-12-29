@@ -5,12 +5,14 @@ import tarfile
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from updatesafe.cli import main
 from updatesafe.compare import compare
-from updatesafe.device import extract
-from updatesafe.runner import run
+from updatesafe.device import DeviceError, extract
+from updatesafe.runner import run, seed
 from updatesafe.snapshot import snapshot
 
 
@@ -89,6 +91,61 @@ class Tests(unittest.TestCase):
             extract(buffer.getvalue(), dest)
             self.assertTrue((dest / "files" / "ok").is_file())
             self.assertFalse(Path(tmp, "evil").exists())
+
+    def diff(self, old, new):
+        with tempfile.TemporaryDirectory() as tmp:
+            for root, files in ((Path(tmp, "a"), old), (Path(tmp, "b"), new)):
+                root.mkdir()
+                for name, value in files.items():
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    if isinstance(value, bytes):
+                        path.write_bytes(value)
+                        continue
+                    con = sqlite3.connect(path)
+                    columns, rows = value
+                    con.execute(f"CREATE TABLE t ({columns})")
+                    for row in rows:
+                        con.execute(f"INSERT INTO t VALUES ({','.join('?' * len(row))})", row)
+                    con.commit()
+                    con.close()
+            before = snapshot(Path(tmp, "a"))
+            after = snapshot(Path(tmp, "b"), before)
+            return [f.level for f in compare(before, after)]
+
+    def test_names_containing_cache_or_lock_are_user_data(self):
+        old = {"databases/geocache.db": b"x", "files/com.x.lockscreen": b"x",
+               "files/cache/tmp": b"x", "files/a.lock": b"x"}
+        self.assertEqual(self.diff(old, {}), ["FAIL", "FAIL"])
+
+    def test_replaced_rows(self):
+        old = {"databases/g.db": ("v", [("a",), ("b",)])}
+        self.assertEqual(self.diff(old, {"databases/g.db": ("v", [("x",), ("y",)])}), ["FAIL"])
+        self.assertEqual(self.diff(old, {"databases/g.db": ("v", [("a",), ("y",)])}), ["WARN"])
+
+    def test_added_column_is_not_a_change(self):
+        self.assertEqual(self.diff({"databases/g.db": ("v", [("a",), ("b",)])},
+                                   {"databases/g.db": ("v, extra", [("a", 1), ("b", 2)])}), [])
+
+    def test_datastore(self):
+        # One entry: key "coins", value integer 5.
+        name = "files/datastore/s.preferences_pb"
+        data = b"\x0a\x0b\x0a\x05coins\x12\x02\x18\x05"
+        self.assertEqual(self.diff({name: data}, {name: data}), [])
+        self.assertEqual(self.diff({name: data}, {name: b""}), ["FAIL"])
+        self.assertEqual(self.diff({name: data}, {name: data[:-1] + b"\x06"}), ["WARN"])
+        self.assertIn("FAIL", self.diff({name: data}, {name: b"x"}))
+
+    def test_setup_errors_are_not_data_loss(self):
+        def no_input(_):
+            raise EOFError
+        with self.assertRaises(DeviceError):
+            seed(None, wait=no_input)
+        with self.assertRaises(DeviceError):
+            seed(None, command=["no-such-program-updatesafe"])
+        with mock.patch("updatesafe.cli.run", side_effect=ValueError("boom")), \
+                mock.patch("updatesafe.cli.Device"), mock.patch("sys.stderr"):
+            self.assertEqual(main(["--old", __file__, "--new", __file__, "--package", "p"]), 2)
 
 
 if __name__ == "__main__":
