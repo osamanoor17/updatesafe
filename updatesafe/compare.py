@@ -50,6 +50,12 @@ def compare(before, after):
                         level = "FAIL" if lost == table["rows"] > 1 else "WARN"
                         add(level, path, f"table '{name}': {lost} of {table['rows']} "
                                          "rows changed or replaced")
+            # A pass means little if the seed step never filled the tables.
+            empty = [f"'{name}'" for name, table in old["tables"].items()
+                     if not table["rows"] and name in new["tables"]]
+            if empty:
+                add("WARN", path, "no rows before the update, so none were checked in: "
+                    + ", ".join(empty))
         elif old["size"] and not new["size"]:
             add("FAIL", path, "file is now empty")
     return findings

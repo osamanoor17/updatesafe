@@ -19,6 +19,9 @@ def is_noise(rel):
     # WebView has several caches, such as GrShaderCache and CacheStorage.
     if rel.startswith("app_webview/") and any(d.endswith(("Cache", "CacheStorage")) for d in dirs):
         return True
+    # Flutter debug builds unpack their assets here again after every install.
+    if rel.startswith(("app_flutter/res_timestamp-", "app_flutter/flutter_assets/")):
+        return True
     return (name.endswith(".lock") or name == "profileInstalled"
             or name.startswith("profileinstaller_"))
 
