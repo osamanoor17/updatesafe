@@ -15,3 +15,6 @@ updatesafe = "updatesafe.cli:main"
 
 [tool.setuptools]
 packages = ["updatesafe"]
+
+[tool.setuptools.package-data]
+updatesafe = ["ui.html"]
