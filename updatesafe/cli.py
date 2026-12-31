@@ -10,9 +10,14 @@ from .runner import run
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ui"]:
+        from .web import main as ui
+        return ui(argv[1:])
     parser = argparse.ArgumentParser(
         prog="updatesafe",
-        description="Check that user data survives an Android app update.")
+        description="Check that user data survives an Android app update.",
+        epilog="Run 'updatesafe ui' to use it in your browser instead.")
     parser.add_argument("--old", required=True, type=Path, help="APK users have now")
     parser.add_argument("--new", required=True, type=Path, help="APK you want to ship")
     parser.add_argument("--package", required=True, help="application id")

@@ -118,10 +118,26 @@ class Tests(unittest.TestCase):
                "files/cache/tmp": b"x", "files/a.lock": b"x"}
         self.assertEqual(self.diff(old, {}), ["FAIL", "FAIL"])
 
+    def test_flutter_debug_assets_are_not_user_data(self):
+        old = {"app_flutter/res_timestamp-1-1798729559177": b"",
+               "app_flutter/flutter_assets/kernel_blob.bin": b"x"}
+        self.assertEqual(self.diff(old, {}), [])
+        # Only Flutter's own files are skipped, not data the app keeps beside them.
+        old = {"app_flutter/res_timestamp.json": b"x", "app_flutter/save.json": b"x",
+               "files/flutter_assets/save.json": b"x", "files/res_timestamp-1": b"x"}
+        self.assertEqual(self.diff(old, {}), ["FAIL"] * 4)
+
     def test_replaced_rows(self):
         old = {"databases/g.db": ("v", [("a",), ("b",)])}
         self.assertEqual(self.diff(old, {"databases/g.db": ("v", [("x",), ("y",)])}), ["FAIL"])
         self.assertEqual(self.diff(old, {"databases/g.db": ("v", [("a",), ("y",)])}), ["WARN"])
+
+    def test_empty_table_warns_that_nothing_was_checked(self):
+        empty = {"databases/g.db": ("v", [])}
+        self.assertEqual(self.diff(empty, empty), ["WARN"])
+        self.assertEqual(self.diff(empty, {"databases/g.db": ("v", [("a",)])}), ["WARN"])
+        # Losing the file is still a failure, without a second message about its rows.
+        self.assertEqual(self.diff(empty, {}), ["FAIL"])
 
     def test_added_column_is_not_a_change(self):
         self.assertEqual(self.diff({"databases/g.db": ("v", [("a",), ("b",)])},

@@ -28,7 +28,8 @@ def seed(device, maestro=None, command=None, wait=input):
         raise DeviceError("seed step failed, so there is nothing reliable to compare")
 
 
-def run(device, old_apk, new_apk, maestro=None, command=None, settle=8, sleep=time.sleep):
+def run(device, old_apk, new_apk, maestro=None, command=None, settle=8, sleep=time.sleep,
+        wait=input, progress=lambda step: None):
     def settle_and_stop():
         # Going home first lets the app flush pending writes before it is killed.
         device.home()
@@ -36,11 +37,14 @@ def run(device, old_apk, new_apk, maestro=None, command=None, settle=8, sleep=ti
         device.stop()
 
     with tempfile.TemporaryDirectory() as tmp:
+        progress("old")
         device.uninstall()
         device.install(old_apk)
         device.launch()
         sleep(settle)
-        seed(device, maestro, command)
+        progress("data")
+        seed(device, maestro, command, wait)
+        progress("new")
         settle_and_stop()
         before = snapshot(device.pull_data(Path(tmp, "before")))
         if not before:
@@ -56,6 +60,7 @@ def run(device, old_apk, new_apk, maestro=None, command=None, settle=8, sleep=ti
             findings.append(Finding("FAIL", "launch", "app crashed after update:\n" + crash[-2000:]))
         elif not device.is_running():
             findings.append(Finding("FAIL", "launch", "app is not running after update"))
+        progress("compare")
         settle_and_stop()
         after = snapshot(device.pull_data(Path(tmp, "after")), before)
         return findings + compare(before, after), len(before)
